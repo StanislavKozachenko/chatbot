@@ -5,6 +5,7 @@ import { embedMany } from "ai"
 import { cohere } from "@ai-sdk/cohere"
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters"
 import { extractText } from "@/lib/rag/extract-text"
+import { MAX_DOCUMENT_CHUNKS, validateDocumentUpload } from "@/lib/file-validation"
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
@@ -55,9 +56,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not found" }, { status: 404 })
   }
 
+  const validation = validateDocumentUpload(file)
+  if (!validation.ok) {
+    return NextResponse.json({ error: validation.error }, { status: validation.status })
+  }
+
   const buffer = Buffer.from(await file.arrayBuffer())
-  const ext = file.name.split(".").pop() ?? "bin"
-  const storagePath = `${user.id}/${chatId}/${Date.now()}.${ext}`
+  const storagePath = `${user.id}/${chatId}/${crypto.randomUUID()}.${validation.extension}`
 
   const { error: uploadError } = await db.storage
     .from("files")
@@ -75,6 +80,13 @@ export async function POST(request: Request) {
 
   const splitter = new RecursiveCharacterTextSplitter({ chunkSize: 1000, chunkOverlap: 200 })
   const chunks = await splitter.splitText(text)
+  if (chunks.length > MAX_DOCUMENT_CHUNKS) {
+    await db.storage.from("files").remove([storagePath])
+    return NextResponse.json(
+      { error: `Document is too large (max ${MAX_DOCUMENT_CHUNKS} chunks)` },
+      { status: 413 }
+    )
+  }
 
   let embeddings: number[][]
   try {
@@ -106,7 +118,10 @@ export async function POST(request: Request) {
     .select()
     .single()
 
-  if (fileError) return NextResponse.json({ error: fileError.message }, { status: 500 })
+  if (fileError) {
+    await db.storage.from("files").remove([storagePath])
+    return NextResponse.json({ error: fileError.message }, { status: 500 })
+  }
 
   const fileItems = chunks.map((content, i) => ({
     file_id: fileRecord.id,
