@@ -4,6 +4,18 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser"
+import { ANONYMOUS_TOKEN_HEADER } from "@/lib/migrate-chats"
+
+async function migrateAnonymousChats(anonymousUserId: string, anonymousToken: string) {
+  await fetch("/api/auth/migrate-chats", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      [ANONYMOUS_TOKEN_HEADER]: anonymousToken,
+    },
+    body: JSON.stringify({ anonymousUserId }),
+  })
+}
 
 export function useAuth() {
   const router = useRouter()
@@ -15,10 +27,24 @@ export function useAuth() {
   const signIn = async (email: string, password: string) => {
     setIsLoading(true)
     setError(null)
+    const {
+      data: { session: currentSession },
+    } = await supabase.auth.getSession()
+    const anonymousUserId = currentSession?.user?.is_anonymous ? currentSession.user.id : null
+    const anonymousToken = anonymousUserId ? currentSession?.access_token : null
+
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
       setError(error.message)
     } else {
+      if (anonymousUserId && anonymousToken) {
+        const {
+          data: { session: newSession },
+        } = await supabase.auth.getSession()
+        if (newSession?.user?.id && newSession.user.id !== anonymousUserId) {
+          await migrateAnonymousChats(anonymousUserId, anonymousToken)
+        }
+      }
       queryClient.clear()
       router.push("/")
       router.refresh()
@@ -38,6 +64,7 @@ export function useAuth() {
     const anonymousUserId = currentSession?.user?.is_anonymous
       ? currentSession.user.id
       : null
+    const anonymousToken = anonymousUserId ? currentSession?.access_token : null
 
     const { error } = anonymousUserId
       ? await supabase.auth.updateUser({ email, password })
@@ -58,12 +85,8 @@ export function useAuth() {
         data: { session: newSession },
       } = await supabase.auth.getSession()
       const newUserId = newSession?.user?.id
-      if (newUserId && newUserId !== anonymousUserId) {
-        await fetch("/api/auth/migrate-chats", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ anonymousUserId }),
-        })
+      if (newUserId && newUserId !== anonymousUserId && anonymousToken) {
+        await migrateAnonymousChats(anonymousUserId, anonymousToken)
       }
       queryClient.invalidateQueries({ queryKey: ["chats"] })
     } else {
