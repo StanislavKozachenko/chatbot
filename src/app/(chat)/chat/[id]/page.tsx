@@ -11,9 +11,22 @@ export async function generateMetadata({
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
+
+  const session = await createSessionClient()
+  const {
+    data: { user },
+  } = await session.auth.getUser()
+  if (!user) return { title: "Chat" }
+
   const db = createServerClient()
-  const { data: chat } = await db.from("chats").select("title").eq("id", id).single()
-  return { title: chat?.title ?? "Chat" }
+  const { data: chat } = await db
+    .from("chats")
+    .select("title, user_id")
+    .eq("id", id)
+    .single()
+  if (!chat || chat.user_id !== user.id) return { title: "Chat" }
+
+  return { title: chat.title ?? "Chat" }
 }
 
 export default async function ChatPage({
