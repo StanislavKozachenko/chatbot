@@ -1,5 +1,6 @@
 import { createSessionClient } from "@/lib/supabase/session"
 import { createServerClient } from "@/lib/supabase/server"
+import { attachmentStoragePath } from "@/lib/file-validation"
 import { NextResponse } from "next/server"
 
 export async function PATCH(
@@ -58,6 +59,25 @@ export async function DELETE(
 
   if (files && files.length > 0) {
     await db.storage.from("files").remove(files.map((f) => f.storage_path))
+  }
+
+  const { data: messages } = await db
+    .from("messages")
+    .select("attachments")
+    .eq("chat_id", id)
+
+  const attachmentPaths = new Set<string>()
+  for (const message of messages ?? []) {
+    const attachments = message.attachments as { url?: unknown }[] | null
+    for (const attachment of attachments ?? []) {
+      if (typeof attachment?.url === "string") {
+        const path = attachmentStoragePath(attachment.url)
+        if (path) attachmentPaths.add(path)
+      }
+    }
+  }
+  if (attachmentPaths.size > 0) {
+    await db.storage.from("attachments").remove([...attachmentPaths])
   }
 
   await db.from("chats").delete().eq("id", id)

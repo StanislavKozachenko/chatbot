@@ -1,5 +1,6 @@
 import { createSessionClient } from "@/lib/supabase/session"
 import { createServerClient } from "@/lib/supabase/server"
+import { validateImageUpload } from "@/lib/file-validation"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
@@ -13,8 +14,12 @@ export async function POST(request: Request) {
   const file = formData.get("file") as File | null
   if (!file) return NextResponse.json({ error: "No file provided" }, { status: 400 })
 
-  const ext = file.name.split(".").pop() ?? "bin"
-  const path = `${user.id}/${Date.now()}.${ext}`
+  const validation = validateImageUpload(file)
+  if (!validation.ok) {
+    return NextResponse.json({ error: validation.error }, { status: validation.status })
+  }
+
+  const path = `${user.id}/${crypto.randomUUID()}.${validation.extension}`
   const buffer = await file.arrayBuffer()
 
   const db = createServerClient()
