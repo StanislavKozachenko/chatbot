@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport } from "ai"
 import { useQueryClient } from "@tanstack/react-query"
@@ -50,20 +50,19 @@ export function Chat({ chatId, initialMessages, title }: ChatProps) {
     onFinish: () => {
       queryClient.invalidateQueries({ queryKey: ["chats"] })
     },
+    onError: (error) => {
+      if (error.message.includes("Anonymous limit reached")) {
+        setMessages((prev) => prev.slice(0, -1))
+        setShowAuthModal(true)
+      }
+    },
   })
 
   const isLoading = status === "submitted" || status === "streaming"
   const limitReached = !!error?.message.includes("Anonymous limit reached")
   const showError = !!error && !limitReached && !isLoading
 
-  useEffect(() => {
-    if (error?.message.includes("Anonymous limit reached")) {
-      setMessages((prev) => prev.slice(0, -1))
-      setShowAuthModal(true)
-    }
-  }, [error])
-
-  useMessagesSync({ chatId, messages, setMessages, isStreaming: isLoading })
+  useMessagesSync({ chatId, setMessages, isStreaming: isLoading })
 
   const handleSend = (attachments: MessageAttachment[]) => {
     if (!input.trim() && !attachments.length) return

@@ -1,21 +1,17 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect } from "react"
 import type { UIMessage } from "ai"
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser"
 import type { Message } from "@/types"
 
 interface UseMessagesSyncOptions {
   chatId: string
-  messages: UIMessage[]
   setMessages: (messages: UIMessage[] | ((prev: UIMessage[]) => UIMessage[])) => void
   isStreaming: boolean
 }
 
-export function useMessagesSync({ chatId, messages, setMessages, isStreaming }: UseMessagesSyncOptions) {
-  const messagesRef = useRef(messages)
-  messagesRef.current = messages
-
+export function useMessagesSync({ chatId, setMessages, isStreaming }: UseMessagesSyncOptions) {
   useEffect(() => {
     const supabase = createSupabaseBrowserClient()
 
@@ -28,8 +24,6 @@ export function useMessagesSync({ chatId, messages, setMessages, isStreaming }: 
           if (isStreaming) return
 
           const row = payload.new as Message
-          const alreadyExists = messagesRef.current.some((m) => m.id === row.id)
-          if (alreadyExists) return
 
           const newMessage: UIMessage = {
             id: row.id,
@@ -37,7 +31,7 @@ export function useMessagesSync({ chatId, messages, setMessages, isStreaming }: 
             parts: row.parts as UIMessage["parts"],
           }
 
-          setMessages((prev) => [...prev, newMessage])
+          setMessages((prev) => (prev.some((m) => m.id === row.id) ? prev : [...prev, newMessage]))
         }
       )
       .subscribe()
