@@ -80,6 +80,13 @@ export async function POST(request: Request) {
 
   const splitter = new RecursiveCharacterTextSplitter({ chunkSize: 1000, chunkOverlap: 200 })
   const chunks = await splitter.splitText(text)
+  if (chunks.length === 0) {
+    await db.storage.from("files").remove([storagePath])
+    return NextResponse.json(
+      { error: "No text found in the document. Scanned documents are not supported." },
+      { status: 422 }
+    )
+  }
   if (chunks.length > MAX_DOCUMENT_CHUNKS) {
     await db.storage.from("files").remove([storagePath])
     return NextResponse.json(
@@ -93,6 +100,8 @@ export async function POST(request: Request) {
     const result = await embedMany({
       model: cohere.embeddingModel("embed-english-v3.0"),
       values: chunks,
+      // The provider defaults to "search_query", which is meant for the question side
+      providerOptions: { cohere: { inputType: "search_document" } },
     })
     embeddings = result.embeddings
   } catch (e) {
