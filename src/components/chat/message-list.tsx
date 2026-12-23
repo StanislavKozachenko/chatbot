@@ -32,7 +32,11 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
 
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
-      <div className="mx-auto w-full max-w-6xl flex flex-col gap-4 p-4">
+      <p role="status" className="sr-only">
+        {isLoading ? "Generating reply" : ""}
+      </p>
+      {/* aria-busy holds announcements back until the streamed reply is complete */}
+      <div role="log" aria-label="Messages" aria-busy={isLoading} className="mx-auto w-full max-w-6xl flex flex-col gap-4 p-4">
         {messages.filter(hasVisibleContent).map((message) => (
           <ChatMessage key={message.id} message={message} />
         ))}
