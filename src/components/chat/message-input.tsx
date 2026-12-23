@@ -1,10 +1,11 @@
 "use client"
 
 import { useRef, useState, useEffect } from "react"
+import { toast } from "sonner"
 import { SendHorizontal, Square, ImagePlus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { MAX_IMAGES } from "@/lib/chat"
+import { MAX_IMAGES, MAX_TEXT_LENGTH } from "@/lib/chat"
 import type { MessageAttachment } from "@/types"
 
 interface MessageInputProps {
@@ -37,9 +38,15 @@ export function MessageInput({
   const uploadFile = async (file: File): Promise<MessageAttachment | null> => {
     const formData = new FormData()
     formData.append("file", file)
-    const res = await fetch("/api/upload", { method: "POST", body: formData })
-    if (!res.ok) return null
-    return res.json()
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: formData })
+      if (res.ok) return await res.json()
+      const data = await res.json().catch(() => null)
+      toast.error(data?.error ?? `Failed to upload ${file.name}`)
+    } catch {
+      toast.error(`Failed to upload ${file.name}`)
+    }
+    return null
   }
 
   const handleFiles = async (files: File[]) => {
@@ -72,6 +79,13 @@ export function MessageInput({
 
   const handleSend = () => {
     if ((!input.trim() && !attachments.length) || isLoading || uploading) return
+    // The server rejects longer messages; keep the text so it can be shortened
+    if (input.length > MAX_TEXT_LENGTH) {
+      toast.error(
+        `Message is too long: ${input.length.toLocaleString("en")} of ${MAX_TEXT_LENGTH.toLocaleString("en")} characters`
+      )
+      return
+    }
     onSend(attachments)
     setAttachments([])
   }
