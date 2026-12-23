@@ -10,7 +10,7 @@ import {
   HISTORY_LIMIT,
   keepLatestImages,
 } from "@/lib/chat"
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
 import type { UIMessage } from "ai"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
@@ -130,11 +130,17 @@ export async function POST(request: Request) {
     }
   }
 
+  let titleGeneration: Promise<void> | undefined
+
   const result = streamText({
     model,
     system: systemPrompt,
     messages: await convertToModelMessages(messages),
-    onFinish: async ({ text }) => {
+    onFinish: async ({ text, finishReason }) => {
+      // A failed reply is shown with a Retry button; storing its empty or cut-off
+      // text would leave it in the history next to the retried one
+      if (finishReason === "error" || !text.trim()) return
+
       await db.from("messages").insert({
         id: assistantMessageId,
         chat_id: chatId,
@@ -147,9 +153,17 @@ export async function POST(request: Request) {
         .update({ updated_at: new Date().toISOString() })
         .eq("id", chatId)
       if (isFirstMessage && chat.title === "New Chat") {
-        void generateChatTitle(db, chatId, firstMessageText)
+        titleGeneration = generateChatTitle(db, chatId, firstMessageText)
       }
     },
+  })
+
+  // Read the model stream to the end even if the client stops or disconnects, so the
+  // reply is always stored; after() keeps the function alive until that is done
+  const generation = result.consumeStream()
+  after(async () => {
+    await generation
+    await titleGeneration
   })
 
   return result.toUIMessageStreamResponse({
