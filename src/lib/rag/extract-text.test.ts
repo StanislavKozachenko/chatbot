@@ -55,4 +55,8 @@ describe("extractText", () => {
       extractText(Buffer.from("data"), "image/png")
     ).rejects.toThrow("Unsupported file type: image/png")
   })
+
+  it("removes NUL characters, which Postgres cannot store", async () => {
+    expect(await extractText(Buffer.from("a\0b"), "text/plain")).toBe("ab")
+  })
 })
