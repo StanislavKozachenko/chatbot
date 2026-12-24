@@ -1,6 +1,7 @@
 import { convertToModelMessages, embed, generateText, streamText } from "ai"
 import { cohere } from "@ai-sdk/cohere"
 import { groq } from "@ai-sdk/groq"
+import { buildDocumentPrompt, type DocumentExcerpt } from "@/lib/rag/prompt"
 import { createSessionClient } from "@/lib/supabase/session"
 import { createServerClient } from "@/lib/supabase/server"
 import {
@@ -105,8 +106,7 @@ export async function POST(request: Request) {
     .eq("chat_id", chatId)
 
   if (attachedFiles && attachedFiles.length > 0) {
-    const fileNames = attachedFiles.map((f: { name: string }) => f.name).join(", ")
-    systemPrompt = `${baseInstruction}\n\nThe user has attached the following documents to this conversation: ${fileNames}. You have access to their contents via the excerpts below.`
+    let excerpts: DocumentExcerpt[] = []
 
     try {
       const { embedding } = await embed({
@@ -114,20 +114,20 @@ export async function POST(request: Request) {
         value: firstMessageText || "summarize the document",
       })
 
-      const { data: chunks } = await db.rpc("match_file_items", {
+      const { data: chunks, error } = await db.rpc("match_file_items", {
         query_embedding: JSON.stringify(embedding),
         match_count: 5,
         match_threshold: 0,
         p_chat_id: chatId,
       })
 
-      if (chunks && chunks.length > 0) {
-        const context = chunks.map((c: { content: string }) => c.content).join("\n\n---\n\n")
-        systemPrompt += `\n\nRelevant excerpts:\n\n${context}`
-      }
+      if (error) throw error
+      excerpts = chunks ?? []
     } catch (e) {
-      console.error("[chat] RAG embed error:", e)
+      console.error("[chat] RAG retrieval error:", e)
     }
+
+    systemPrompt = `${baseInstruction}\n\n${buildDocumentPrompt(attachedFiles, excerpts)}`
   }
 
   let titleGeneration: Promise<void> | undefined
