@@ -8,20 +8,20 @@ An open-source AI chat application built with Next.js and the AI SDK.
   - Streaming chat responses with real-time UI updates
   - Server Components and Route Handlers for data fetching
 - [AI SDK](https://ai-sdk.dev) with [Groq](https://groq.com)
-  - Fast LLM inference via Llama 3.3 70B
-  - Automatic model switch to Llama 4 Scout for image inputs
+  - Fast LLM inference via GPT-OSS 120B
+  - Automatic model switch to Qwen 3.8 27B for image inputs
 - [Supabase](https://supabase.com)
   - Postgres for chat history and user data
   - Auth for email/password sign-in and anonymous access
   - Realtime for cross-tab sync
   - Storage for image and document uploads
 - [shadcn/ui](https://ui.shadcn.com) with [Tailwind CSS](https://tailwindcss.com)
-- Document RAG — upload PDF, DOCX, or TXT and ask questions about the content
+- Document RAG — upload PDF, DOCX, TXT, or Markdown files and ask questions about the content
 - Anonymous access — try 3 messages without an account
 
 ## Running locally
 
-**Prerequisites:** Node.js 18+
+**Prerequisites:** Node.js 22+
 
 **1. Clone the repository**
 
@@ -45,7 +45,9 @@ Fill in `.env.local`:
 
 **3. Apply database migrations**
 
-In your [Supabase SQL editor](https://supabase.com/dashboard/project/_/sql), run each file from `supabase/migrations/` in order. This only needs to be done once.
+In your [Supabase SQL editor](https://supabase.com/dashboard/project/_/sql), run each file from `supabase/migrations/` in order. When you update to a newer version, run only the files added since.
+
+For guest access, turn on **Allow anonymous sign-ins** in the [Auth settings](https://supabase.com/dashboard/project/_/auth/providers). It is off by default.
 
 **4. Install dependencies and start the dev server**
 
