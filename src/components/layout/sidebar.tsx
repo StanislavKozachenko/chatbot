@@ -69,6 +69,7 @@ function SidebarContent() {
           variant="ghost"
           size="icon"
           className="size-8 shrink-0"
+          aria-label={resolvedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
         >
           {resolvedTheme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
@@ -77,6 +78,7 @@ function SidebarContent() {
           variant="ghost"
           size="icon"
           className="size-8 shrink-0"
+          aria-label={user?.is_anonymous ? "Log in" : "Log out"}
           onClick={user?.is_anonymous ? () => router.push("/login") : signOut}
         >
           <LogOut className="size-4" />

@@ -126,7 +126,7 @@ export const ChatMessage = memo(function ChatMessage({ message }: { message: UIM
         {!isUser && fullText && (
           <button
             onClick={handleCopy}
-            className="absolute -bottom-6 left-1 flex items-center gap-1 text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+            className="absolute -bottom-6 left-1 flex items-center gap-1 text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
           >
             {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
             {copied ? "Copied" : "Copy"}

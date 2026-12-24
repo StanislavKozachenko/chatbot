@@ -76,6 +76,7 @@ export function FileUpload({ chatId }: FileUploadProps) {
                 <span className="max-w-[140px] truncate">{f.name}</span>
                 <button
                   onClick={() => handleDelete(f.id)}
+                  aria-label={`Remove ${f.name}`}
                   className="ml-0.5 text-muted-foreground hover:text-foreground"
                 >
                   <X className="size-3" />
@@ -86,7 +87,7 @@ export function FileUpload({ chatId }: FileUploadProps) {
           </div>
         )}
         {uploadError && (
-          <p className="mb-1 text-xs text-destructive">{uploadError}</p>
+          <p role="alert" className="mb-1 text-xs text-destructive">{uploadError}</p>
         )}
         <Button
           variant="ghost"

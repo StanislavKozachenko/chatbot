@@ -64,7 +64,8 @@ export function MessageInput({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    // Enter that confirms an IME suggestion (Chinese, Japanese, Korean) must not send
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
       handleSend()
     }
@@ -92,6 +93,7 @@ export function MessageInput({
               />
               <button
                 onClick={() => setAttachments((prev) => prev.filter((x) => x.url !== a.url))}
+                aria-label={`Remove ${a.name}`}
                 className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-foreground text-background"
               >
                 <X className="size-2.5" />
@@ -114,6 +116,7 @@ export function MessageInput({
           variant="ghost"
           size="icon"
           className="size-10 shrink-0"
+          aria-label="Attach image"
           onClick={() => fileInputRef.current?.click()}
           disabled={isLoading}
         >
@@ -126,13 +129,14 @@ export function MessageInput({
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder="Message..."
+          aria-label="Message"
           rows={1}
           className="min-h-10 max-h-40 flex-1 resize-none overflow-y-auto"
-          disabled={isLoading}
         />
         <Button
           size="icon"
           className="rounded-full shrink-0"
+          aria-label={isLoading ? "Stop generating" : "Send message"}
           disabled={!canSend && !isLoading}
           onClick={isLoading ? onStop : handleSend}
         >

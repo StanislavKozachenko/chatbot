@@ -50,6 +50,7 @@ export function SidebarItem({ chat }: { chat: Chat }) {
         <input
           ref={inputRef}
           value={titleValue}
+          aria-label="Chat title"
           onChange={(e) => setTitleValue(e.target.value)}
           onKeyDown={handleKeyDown}
           className="flex-1 min-w-0 bg-transparent text-accent-foreground outline-none"
@@ -83,12 +84,12 @@ export function SidebarItem({ chat }: { chat: Chat }) {
           : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
       )}
     >
-      <Link href={`/chat/${chat.id}`} className="flex-1 truncate">
+      <Link href={`/chat/${chat.id}`} className="flex-1 truncate" aria-current={isActive ? "page" : undefined}>
         {chat.title}
       </Link>
       <button
         onClick={startEditing}
-        className="shrink-0 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-colors p-0.5"
+        className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-muted-foreground hover:text-foreground transition-colors p-0.5"
         aria-label="Rename"
       >
         <Pencil className="size-3.5" />
@@ -97,7 +98,7 @@ export function SidebarItem({ chat }: { chat: Chat }) {
         variant="ghost"
         size="icon"
         aria-label="Delete"
-        className="size-6 shrink-0 opacity-0 group-hover:opacity-100"
+        className="size-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         disabled={isDeleting}
         onClick={(e) => {
           e.preventDefault()

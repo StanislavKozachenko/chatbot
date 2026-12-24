@@ -78,7 +78,7 @@ export default function RegisterPage() {
         </div>
 
         {(validationError || error) && (
-          <p className="text-sm text-destructive">{validationError ?? error}</p>
+          <p role="alert" className="text-sm text-destructive">{validationError ?? error}</p>
         )}
 
         <Button type="submit" className="w-full" disabled={isLoading}>

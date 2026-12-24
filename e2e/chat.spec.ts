@@ -48,6 +48,20 @@ test.describe("Chat", () => {
     await expect(page.getByText("Hello there")).toHaveCount(1)
   })
 
+  test("keeps focus in the message field and names its controls", async ({ page }) => {
+    await page.locator("aside").getByRole("button", { name: /new chat/i }).click()
+    await page.waitForURL(/\/chat\//)
+
+    const input = page.getByRole("textbox", { name: "Message" })
+    await input.fill("Hello there")
+    await expect(page.getByRole("button", { name: "Send message" })).toBeEnabled()
+    await expect(page.getByRole("button", { name: "Attach image" })).toBeVisible()
+    await page.keyboard.press("Enter")
+
+    await expect(page.getByRole("log", { name: "Messages" })).toContainText("Test response from assistant.")
+    await expect(input).toBeFocused()
+  })
+
   test("can rename a chat from sidebar", async ({ page }) => {
     await page.locator("aside").getByRole("button", { name: /new chat/i }).click()
     await page.waitForURL(/\/chat\//)
