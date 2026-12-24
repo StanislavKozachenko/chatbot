@@ -83,6 +83,30 @@ test.describe("Chat", () => {
     await expect(page.locator("aside").getByText("My Renamed Chat").first()).toBeVisible()
   })
 
+  test("reports a failed image upload and an overlong message", async ({ page }) => {
+    await page.route("/api/upload", (route) => route.abort())
+    await page.locator("aside").getByRole("button", { name: /new chat/i }).click()
+    await page.waitForURL(/\/chat\//)
+
+    await page.locator("input[accept='image/*']").setInputFiles({
+      name: "photo.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("png"),
+    })
+    await expect(page.getByText("Failed to upload photo.png")).toBeVisible()
+
+    const input = page.getByPlaceholder("Message...")
+    await input.fill("a".repeat(10001))
+    await page.keyboard.press("Enter")
+    await expect(page.getByText(/message is too long/i)).toBeVisible()
+    await expect(input).toHaveValue("a".repeat(10001))
+
+    // The failed upload no longer blocks sending
+    await input.fill("Hello there")
+    await page.keyboard.press("Enter")
+    await expect(page.getByText("Test response from assistant.")).toBeVisible()
+  })
+
   test("can delete a chat from sidebar", async ({ page }) => {
     await page.locator("aside").getByRole("button", { name: /new chat/i }).click()
     await page.waitForURL(/\/chat\//)

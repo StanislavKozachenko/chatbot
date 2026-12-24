@@ -33,10 +33,14 @@ export function FileUpload({ chatId }: FileUploadProps) {
     const formData = new FormData()
     formData.append("file", file)
     formData.append("chatId", chatId)
-    const res = await fetch("/api/files", { method: "POST", body: formData })
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}))
-      setUploadError(data.error ?? "Failed to upload file")
+    try {
+      const res = await fetch("/api/files", { method: "POST", body: formData })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setUploadError(data.error ?? "Failed to upload file")
+      }
+    } catch {
+      setUploadError("Failed to upload file")
     }
     await queryClient.invalidateQueries({ queryKey: ["files", chatId] })
     setUploading(false)
