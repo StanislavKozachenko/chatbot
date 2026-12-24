@@ -12,10 +12,10 @@ export default defineConfig({
   fullyParallel: false,
   retries: isCI ? 1 : 0,
   workers: 1,
-  reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",
+  reporter: isCI ? "github" : "list",
   use: {
     baseURL,
-    trace: "on-first-retry",
+    trace: isCI ? "off" : "on-first-retry",
   },
   projects: [
     {
